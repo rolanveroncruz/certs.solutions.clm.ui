@@ -8,6 +8,8 @@ import { MatIconModule } from '@angular/material/icon';
 import {MatMenuModule} from "@angular/material/menu";
 import {MatDividerModule} from "@angular/material/divider";
 import {MatDialog} from '@angular/material/dialog';
+import {MatTooltipModule} from '@angular/material/tooltip';
+import pkg from '../../../../package.json';
 import {GenerateEnrollmentTokenDialog} from './generate-enrollment-token-dialog/generate-enrollment-token-dialog';
 
 type MainNavItem = {
@@ -29,6 +31,7 @@ type MainNavItem = {
     MatIconModule,
       MatMenuModule,
       MatDividerModule,
+      MatTooltipModule,
   ],
   templateUrl: './main-component.html',
   styleUrls: ['./main-component.scss'],
@@ -36,6 +39,7 @@ type MainNavItem = {
 export class MainComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  readonly appVersion: string = pkg.version;
 
 
   readonly navItems: MainNavItem[] = [

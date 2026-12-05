@@ -29,14 +29,14 @@
                 <div class="tab-content-wrapper" style="padding-top: 16px;">
 
                     <div class="form-group">
-                        <label for="provider_id">Certificate Authority (Provider)</label>
-                        <select id="provider_id" formControlName="provider_id">
+                        <label for="eab_id">Certificate Authority (Provider)</label>
+                        <select id="eab_id" formControlName="eab_id">
                             <option value="" disabled>Select a CA...</option>
-                            @for (provider of providers(); track provider.id) {
-                                <option [value]="provider.id">{{ provider.name }}</option>
+                            @for (option of providers(); track option.eab_id) {
+                                <option [value]="option.eab_id">{{ option.provider_name }} - {{ option.validation_level }} ({{ option.name }})</option>
                             }
                         </select>
-                        @if (certForm.get('provider_id')?.invalid && certForm.get('provider_id')?.touched) {
+                        @if (certForm.get('eab_id')?.invalid && certForm.get('eab_id')?.touched) {
                             <small class="error">A Certificate Authority must be selected.</small>
                         }
                     </div>

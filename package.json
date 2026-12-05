@@ -1,6 +1,6 @@
 {
   "name": "certs.solutions.clm.ui",
-  "version": "0.0.0",
+  "version": "26.01.02",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

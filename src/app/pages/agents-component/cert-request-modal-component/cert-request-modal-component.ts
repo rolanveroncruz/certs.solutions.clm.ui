@@ -5,7 +5,7 @@ import { AcquireCertRequest} from '../../../services/certs.model'
 import {MatTab, MatTabGroup,MatTabsModule} from '@angular/material/tabs';
 import {ConfigSelectorComponent} from '../../../components/config-selector-component/config-selector-component';
 import {MAT_DIALOG_DATA, MatDialogModule, MatDialogRef} from '@angular/material/dialog';
-import {CertsService, ListProvidersRow} from '../../../services/certs-service';
+import {CertsService, EabOptions} from '../../../services/certs-service';
 
 export interface CertRequestModalData {
     agentId: string;
@@ -45,18 +45,17 @@ export class CertRequestModalComponent implements OnInit {
 
     selectedConfigId:string | null = null;
     isConfigCreating: boolean = false;
-    providers = signal<ListProvidersRow[]>([]);
+    providers = signal<EabOptions[]>([]);
 
     // Define the form group with validation
     certForm = this.fb.group({
-        provider_id:['', [Validators.required]],
+        eab_id:['', [Validators.required]],
         domain_name: ['', [Validators.required, Validators.minLength(3)]],
         organization: [''],
         country: ['', [Validators.maxLength(2), Validators.pattern(/^[A-Z]{2}$/i)]],
         province: [''],
         locality: [''],
-        sans: [''],
-        email_address: ['', [Validators.email]]
+        sans: ['']
     });
 
     ngOnInit(): void {
@@ -65,16 +64,19 @@ export class CertRequestModalComponent implements OnInit {
         this.certForm.patchValue({
             domain_name: this.data.domainName,
         });
-        this.certService.getProviderList().subscribe({
+        this.certService.getEABOptions().subscribe({
             next: (providers)=>{
                 this.providers.set(providers);
-                let defaultProvider = providers.find(p=>p.id===this.data.currentProviderId);
+                let defaultOption = providers.find(p=>p.provider_id===this.data.currentProviderId);
 
-                if(!defaultProvider){
-                    defaultProvider = providers.find(p=>p.name.toLowerCase()==='globalsign');
+                if(!defaultOption){
+                    defaultOption = providers.find(p=>p.provider_name.toLowerCase()==='globalsign');
                 }
-                if (defaultProvider){
-                    this.certForm.patchValue({provider_id: defaultProvider.id})
+                if (!defaultOption && providers.length === 1){
+                    defaultOption = providers[0];
+                }
+                if (defaultOption){
+                    this.certForm.patchValue({eab_id: defaultOption.eab_id})
                 }
             },
             error: (err)=> console.log('Failed to load CA providers:', err)
@@ -113,14 +115,13 @@ export class CertRequestModalComponent implements OnInit {
 
             const acquireRequest: AcquireCertRequest = {
                 agent_id: this.data.agentId,
-                provider_id: formValue.provider_id?? '',
+                eab_id: formValue.eab_id ?? '',
                 domain_name: formValue.domain_name ?? '',
                 organization: formValue.organization ?? undefined,
                 country: formValue.country ?? undefined,
                 province: formValue.province ?? undefined,
                 locality: formValue.locality ?? undefined,
-                email_address: formValue.email_address ?? undefined,
-                sans: parsedSansArray,
+                dns_names: parsedSansArray,
                 renewal_configuration_id: this.selectedConfigId,
             };
 

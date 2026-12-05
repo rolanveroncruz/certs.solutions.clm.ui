@@ -5,13 +5,13 @@ import { AcquireCertRequest, AcquireCertResponse } from './certs.model';
 import { environment } from '../../environments/environment';
 import {LoginService} from './login-service'; // Adjust path as needed
 
-export interface ListProvidersRow {
-    id: string;                  // ✅ uuid.UUID serializes to a string in JSON
-    name: string;                // ✅
-    directory_url: string;       // ✅
-    website_url: string | null;  // ✅ sql.NullString serializes to either a string or null
+export interface EabOptions{
+    eab_id: string;
+    name: string;
+    provider_id: string;
+    provider_name: string;
+    validation_level: string;
 }
-
 @Injectable({
     providedIn: 'root'
 })
@@ -35,12 +35,11 @@ export class CertsService {
         );
     }
 
-    /**
-     * Gets a list of the Providers (CAs) we support.
+    /***
      */
-    getProviderList():Observable<ListProvidersRow[]>{
-        return this.http.get<ListProvidersRow[]>(
-            `${environment.apiBaseUrl}/providers`,
+    getEABOptions():Observable<EabOptions[]>{
+        return this.http.get<EabOptions[]>(
+            `${environment.apiBaseUrl}/eab-options`,
             {headers: this.authHeaders()});
     }
 }
