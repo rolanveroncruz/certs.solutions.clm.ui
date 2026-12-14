@@ -14,6 +14,8 @@ export interface CertDeployment {
     scheduled_renewal_date: string | null;
     provider_id: string | null;
     provider_name: string | null;
+    /** Computed server-side; when absent (older server) the UI falls back to showing Reissue for managed certificates. */
+    can_reissue?: boolean;
     stale: boolean;
     stale_since: string | null;
 }
@@ -100,6 +102,8 @@ export interface AgentCertificateRowFlat {
     scheduledRenewalDate: string | null; // ISO Date String
     providerId: string | null;
     providerName: string | null;
+    /** undefined/null means the server did not say; see CertDeployment.can_reissue. */
+    canReissue?: boolean | null;
     certStale: boolean;
     certStaleSince: string | null;
 }

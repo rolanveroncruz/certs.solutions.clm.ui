@@ -126,6 +126,7 @@ export class AgentsService {
                                 scheduledRenewalDate: domain.certificate?.scheduled_renewal_date ?? null,
                                 providerId: domain.certificate?.provider_id ?? null,
                                 providerName: domain.certificate?.provider_name ?? null,
+                                canReissue: domain.certificate?.can_reissue ?? null,
                                 certStale: domain.certificate?.stale ?? false,
                                 certStaleSince: domain.certificate?.stale_since ?? null
                             });

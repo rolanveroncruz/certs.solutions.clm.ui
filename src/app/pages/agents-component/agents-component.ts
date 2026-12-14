@@ -68,6 +68,7 @@ export class AgentsComponent implements OnInit, OnDestroy {
     @ViewChild('RenewBtn', { static: true }) RenewBtn!: TemplateRef<any>;
     @ViewChild('RequestBtn', { static: true }) RequestBtn!: TemplateRef<any>;
     @ViewChild('ManageBtn', { static: true }) ManageBtn!: TemplateRef<any>;
+    @ViewChild('ReissueBtn', { static: true }) ReissueBtn!: TemplateRef<any>;
     @ViewChild('OnlineCell', { static: true }) OnlineCell!: TemplateRef<any>;
     @ViewChild('HostCell', { static: true }) HostCell!: TemplateRef<any>;
     @ViewChild('ServiceCell', { static: true }) ServiceCell!: TemplateRef<any>;
@@ -174,6 +175,17 @@ export class AgentsComponent implements OnInit, OnDestroy {
                             const ctx = this.findMatchingDataFromRow(row);
                             if (ctx) this.openManageConfigDialog(ctx.agent, ctx.domain);
 
+                        }
+                    },
+                    {
+                        id: 'reissue',
+                        // Needs a registry certificate we manage. If the server reports can_reissue, it wins
+                        // (it also checks credentials, expiry and EAB access); otherwise fall back to managed rows.
+                        hidden: (row: AgentCertificateRowFlat) =>
+                            !row.registryCertificateId || !row.certIsManaged || row.canReissue === false,
+                        customTemplate: this.ReissueBtn,
+                        onClick: (row)=>{
+                            this.reissueCertificate(row);
                         }
                     },
                 ]},
@@ -322,6 +334,34 @@ export class AgentsComponent implements OnInit, OnDestroy {
                         alert('Failed to assign renewal configuration');
                     }
                 })
+            }
+        });
+    }
+
+    // Reissues the row's certificate with a new key via the CA's reissue API and installs it on this row's agent.
+    // Reuses the same progress banner as a renewal.
+    reissueCertificate(row: AgentCertificateRowFlat): void {
+        const certificateId = row.registryCertificateId;
+        if (!certificateId || !row.agentId) return;
+
+        const confirmMsg =
+            `Reissue the certificate for ${row.domainName}?\n\n` +
+            'This generates a new key and certificate with the same expiry date. It does not extend the validity.';
+        if (!confirm(confirmMsg)) {
+            return;
+        }
+
+        this.certsService.reissueCert({ certificate_id: certificateId, agent_id: row.agentId }).subscribe({
+            next: () => {
+                // The reissue is queued; the agent, CA and install steps run asynchronously.
+                this.startRequestProgressBanner();
+            },
+            error: (err) => {
+                console.error('Failed to reissue certificate', err);
+                // The server replies with a plain-text reason (http.Error); tolerate a JSON body too.
+                const body = err?.error;
+                const serverMessage = typeof body === 'string' ? body.trim() : (body?.error ?? body?.message);
+                alert(serverMessage || 'Failed to reissue certificate');
             }
         });
     }

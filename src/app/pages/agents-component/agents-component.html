@@ -99,6 +99,16 @@
     </button>
 </ng-template>
 
+<ng-template #ReissueBtn let-row let-btn="btn">
+    <button type="button" class="custom-image-btn"
+            matTooltip="Generate a new key and certificate with the same expiry"
+            matTooltipPosition="above"
+            (click)="btn.onClick(row); $event.stopPropagation();">
+        <mat-icon class="reissue-icon" aria-hidden="true">vpn_key</mat-icon>
+        <span class="btn-label">Reissue</span>
+    </button>
+</ng-template>
+
 <ng-template #OnlineCell let-row>
     @if (row.isOnline) {
         <mat-icon class="bool-icon bool-true" (click)="$event.stopPropagation()">check_circle</mat-icon>

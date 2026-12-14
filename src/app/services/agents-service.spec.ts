@@ -37,6 +37,13 @@ describe('AgentsService', () => {
         agent_identity: 'agent-identity-1',
         hostname: 'host-1',
         is_online: true,
+        last_discovery_requested_at: '2026-11-05T09:00:00Z',
+        last_discovery_completed_at: '2026-11-05T09:01:00Z',
+        last_successful_discovery_at: '2026-11-05T09:01:00Z',
+        last_discovery_status: 'success',
+        mtls_cert_issued_at: '2026-10-01T00:00:00Z',
+        mtls_cert_expires_at: '2027-10-01T00:00:00Z',
+        mtls_cert_days_remaining: 300,
         services: [
           {
             service_id: 'svc-1',
@@ -88,7 +95,7 @@ describe('AgentsService', () => {
     });
 
     const req = httpMock.expectOne(req => req.url.includes('/agents'));
-    req.flush(mockAgents);
+    req.flush({ agents: mockAgents, agent_count: 1, domain_count: 1, max_agents: null, max_domains: null });
   });
 
   describe('delete stale API methods', () => {

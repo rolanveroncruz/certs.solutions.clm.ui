@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import {HttpClient, HttpHeaders} from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AcquireCertRequest, AcquireCertResponse } from './certs.model';
+import { AcquireCertRequest, AcquireCertResponse, ReissueCertRequest, ReissueCertResponse } from './certs.model';
 import { environment } from '../../environments/environment';
 import {LoginService} from './login-service'; // Adjust path as needed
 
@@ -31,6 +31,17 @@ export class CertsService {
     acquireCert(payload: AcquireCertRequest): Observable<AcquireCertResponse> {
         return this.http.post<AcquireCertResponse>(
             `${this.apiUrl}/acquire`,
+            payload, {headers: this.authHeaders()}
+        );
+    }
+
+    /**
+     * Reissues an existing certificate (new key, same subject/SANs/expiry) and installs it on the given agent.
+     * Returns an observable that completes once the command is queued.
+     */
+    reissueCert(payload: ReissueCertRequest): Observable<ReissueCertResponse> {
+        return this.http.post<ReissueCertResponse>(
+            `${this.apiUrl}/reissue`,
             payload, {headers: this.authHeaders()}
         );
     }
