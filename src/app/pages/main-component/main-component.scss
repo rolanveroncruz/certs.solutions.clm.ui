@@ -137,6 +137,63 @@
     margin-right: 8px;
   }
 }
+.user-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.25;
+    min-width: 0;
+    margin-left: 16px;
+
+    .user-email {
+        font-size: 14px;
+        font-weight: 500;
+        color: #333333;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 280px;
+    }
+
+    .user-client {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 16px;
+        font-weight: 600;
+        color: #375481;
+        white-space: nowrap;
+
+        mat-icon {
+            font-size: 20px;
+            width: 20px;
+            height: 20px;
+        }
+    }
+}
+
+.menu-user-header {
+    padding: 8px 16px 12px;
+    line-height: 1.4;
+    cursor: default;
+
+    .menu-user-name {
+        font-weight: 600;
+    }
+
+    .menu-user-email,
+    .menu-user-client {
+        font-size: 12px;
+        opacity: 0.75;
+    }
+}
+
+@media (max-width: 600px) {
+    .user-info {
+        display: none;
+    }
+}
+
 .avatar-button {
     margin-left: 8px;
 

@@ -11,6 +11,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import pkg from '../../../../package.json';
 import {GenerateEnrollmentTokenDialog} from './generate-enrollment-token-dialog/generate-enrollment-token-dialog';
+import {LoginService} from '../../services/login-service';
 
 type MainNavItem = {
   label: string;
@@ -39,7 +40,12 @@ type MainNavItem = {
 export class MainComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly loginService = inject(LoginService);
   readonly appVersion: string = pkg.version;
+
+  // Who is logged in, and for which client (from LoginService, restored from localStorage)
+  readonly currentUser = this.loginService.currentUser;
+  readonly clientName = this.loginService.clientName;
 
 
   readonly navItems: MainNavItem[] = [
@@ -57,8 +63,7 @@ export class MainComponent {
   });
 
   onLogout(): void {
-    // TODO: replace with your auth service + token clearing
-    // then redirect to login
+    this.loginService.logout();
     this.router.navigateByUrl('/login').then();
   }
   onGenerateToken(){
