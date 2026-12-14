@@ -1,0 +1,108 @@
+<div class="subscriber">
+
+    @if (loading() && !info()) {
+        <div class="state">
+            <mat-spinner diameter="36"></mat-spinner>
+            <span>Loading subscriber information...</span>
+        </div>
+    } @else if (error() && !info()) {
+        <mat-card class="state-card" appearance="outlined">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{ error() }}</span>
+            <button mat-stroked-button type="button" (click)="reload()">Try again</button>
+        </mat-card>
+    } @else if (info(); as c) {
+
+        <mat-card class="hero" appearance="outlined">
+            <div class="hero-title">
+                <mat-icon aria-hidden="true">business</mat-icon>
+                <span>{{ c.name }}</span>
+            </div>
+            <div class="hero-sub">
+                Account {{ c.account_number }}
+                <span class="chip" [class]="'chip status-' + c.status">{{ c.status }}</span>
+                <span class="chip type-{{ c.account_type }}">{{ c.account_type }}</span>
+                @if (c.enabled === false) {
+                    <span class="chip status-disabled">disabled</span>
+                }
+            </div>
+        </mat-card>
+
+        <section class="stats">
+            <mat-card class="stat" appearance="outlined">
+                <div class="stat-top">
+                    <mat-icon aria-hidden="true">smart_toy</mat-icon>
+                    <div class="stat-value">{{ usageText(c.usage.agent_count, c.max_agents) }}</div>
+                </div>
+                <div class="stat-label">Agents</div>
+            </mat-card>
+            <mat-card class="stat" appearance="outlined">
+                <div class="stat-top">
+                    <mat-icon aria-hidden="true">dns</mat-icon>
+                    <div class="stat-value">{{ usageText(c.usage.domain_count, c.max_domains) }}</div>
+                </div>
+                <div class="stat-label">Domains</div>
+            </mat-card>
+            <mat-card class="stat" appearance="outlined">
+                <div class="stat-top">
+                    <mat-icon aria-hidden="true">group</mat-icon>
+                    <div class="stat-value">{{ c.usage.user_count }}</div>
+                </div>
+                <div class="stat-label">Users</div>
+            </mat-card>
+        </section>
+
+        <div class="grid">
+            <mat-card class="panel" appearance="outlined">
+                <h2>Account</h2>
+                <dl>
+                    <dt>Account number</dt><dd>{{ c.account_number }}</dd>
+                    <dt>Account type</dt><dd>{{ c.account_type | titlecase }}</dd>
+                    <dt>Status</dt><dd>{{ c.status | titlecase }}</dd>
+                    <dt>Start date</dt><dd>{{ c.start_date | date: 'mediumDate' }}</dd>
+                    <dt>End date</dt><dd>{{ c.end_date | date: 'mediumDate' }}</dd>
+                    <dt>Activated</dt>
+                    <dd>{{ c.actual_start_date ? (c.actual_start_date | date: 'medium') : 'Not yet' }}</dd>
+                    <dt>Created</dt><dd>{{ c.created_at | date: 'medium' }}</dd>
+                </dl>
+            </mat-card>
+
+            <mat-card class="panel" appearance="outlined">
+                <h2>Contact</h2>
+                <dl>
+                    <dt>Email</dt><dd>{{ c.email_address || '-' }}</dd>
+                    <dt>Office phone</dt><dd>{{ c.office_phone || '-' }}</dd>
+                    <dt>Address</dt>
+                    <dd>
+                        @for (line of addressLines(); track $index) {
+                            <div>{{ line }}</div>
+                        } @empty {
+                            -
+                        }
+                    </dd>
+                </dl>
+            </mat-card>
+
+            <mat-card class="panel" appearance="outlined">
+                <h2>Partner</h2>
+                <dl>
+                    <dt>Name</dt><dd>{{ c.partner.long_name }}</dd>
+                    <dt>Short name</dt><dd>{{ c.partner.short_name }}</dd>
+                </dl>
+            </mat-card>
+
+            @if (c.business_info; as b) {
+                <mat-card class="panel" appearance="outlined">
+                    <h2>Business information</h2>
+                    <dl>
+                        <dt>CA used</dt><dd>{{ b.ca_used || '-' }}</dd>
+                        <dt>Estimated certificates</dt><dd>{{ b.est_num_certs ?? '-' }}</dd>
+                        <dt>Estimated SANs</dt><dd>{{ b.est_num_sans ?? '-' }}</dd>
+                        <dt>Domains</dt><dd>{{ b.domain_qty ?? '-' }}</dd>
+                        <dt>SANs</dt><dd>{{ b.sans_qty ?? '-' }}</dd>
+                    </dl>
+                </mat-card>
+            }
+        </div>
+    }
+</div>

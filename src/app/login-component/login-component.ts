@@ -9,6 +9,7 @@ import {ReactiveFormsModule, FormBuilder, Validators} from '@angular/forms';
 // (A) ADDED: router (optional, for redirect after login)
 import {Router} from '@angular/router';
 import {LoginService} from '../services/login-service';
+import {ClientInfoService} from '../services/client-info-service';
 import {firstValueFrom} from 'rxjs';
 
 @Component({
@@ -33,6 +34,7 @@ import {firstValueFrom} from 'rxjs';
 export class LoginComponent {
     private readonly fb = inject(FormBuilder).nonNullable;
     private loginService = inject(LoginService);
+    private clientInfoService = inject(ClientInfoService);
     private router = inject(Router);
 
     currentYear = new Date().getFullYear();
@@ -71,6 +73,8 @@ export class LoginComponent {
                 console.log("Login response: ", response);
                 if (this.loginService.isLoggedIn()) {
                     console.log("Login successful. Navigating to dashboard.");
+                    // Pull the subscriber (client) information now, so the Subscriber Info page is ready.
+                    this.clientInfoService.refresh();
                     this.router.navigateByUrl('/main/dashboard').then();
                 } else {
                     console.log("Login failed.");

@@ -12,6 +12,7 @@ import {MatTooltipModule} from '@angular/material/tooltip';
 import pkg from '../../../../package.json';
 import {GenerateEnrollmentTokenDialog} from './generate-enrollment-token-dialog/generate-enrollment-token-dialog';
 import {LoginService} from '../../services/login-service';
+import {ClientInfoService} from '../../services/client-info-service';
 
 type MainNavItem = {
   label: string;
@@ -41,6 +42,7 @@ export class MainComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly loginService = inject(LoginService);
+  private readonly clientInfoService = inject(ClientInfoService);
   readonly appVersion: string = pkg.version;
 
   // Who is logged in, and for which client (from LoginService, restored from localStorage)
@@ -52,6 +54,7 @@ export class MainComponent {
     { label: 'Dashboard',   icon: 'dashboard',     route: '/main/dashboard' },
     { label: 'Discoveries', icon: 'travel_explore', route: '/main/discoveries' },
     { label: 'Agents',      icon: 'smart_toy',     route: '/main/agents' },
+    { label: 'Subscriber Info', icon: 'badge',     route: '/main/subscriber-info' },
   ];
 
   // Optional: derive a title from the current URL
@@ -59,11 +62,13 @@ export class MainComponent {
     const url = this.router.url ?? '';
     if (url.includes('/discoveries')) return 'Discoveries';
     if (url.includes('/agents')) return 'Agents';
+    if (url.includes('/subscriber-info')) return 'Subscriber Info';
     return 'Dashboard';
   });
 
   onLogout(): void {
     this.loginService.logout();
+    this.clientInfoService.clear();
     this.router.navigateByUrl('/login').then();
   }
   onGenerateToken(){
