@@ -16,8 +16,7 @@ const sample: ClientInfo = {
     status: 'active',
     enabled: true,
     email_address: 'ops@acme.test',
-    office_phone: null,
-    address: {address: null, address_line_2: null, city: null, state_province: null, postal: null, country: null},
+
     start_date: '2026-01-01T00:00:00Z',
     end_date: '2027-01-01T00:00:00Z',
     actual_start_date: null,
@@ -25,8 +24,6 @@ const sample: ClientInfo = {
     max_agents: 50,
     max_domains: null,
     usage: {agent_count: 2, domain_count: 3, user_count: 1},
-    partner: {id: 'p1', short_name: 'Certs', long_name: 'Certs Solutions, OPC'},
-    business_info: null,
 };
 
 describe('ClientInfoService', () => {

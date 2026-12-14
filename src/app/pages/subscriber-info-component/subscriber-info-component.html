@@ -71,38 +71,8 @@
                 <h2>Contact</h2>
                 <dl>
                     <dt>Email</dt><dd>{{ c.email_address || '-' }}</dd>
-                    <dt>Office phone</dt><dd>{{ c.office_phone || '-' }}</dd>
-                    <dt>Address</dt>
-                    <dd>
-                        @for (line of addressLines(); track $index) {
-                            <div>{{ line }}</div>
-                        } @empty {
-                            -
-                        }
-                    </dd>
                 </dl>
             </mat-card>
-
-            <mat-card class="panel" appearance="outlined">
-                <h2>Partner</h2>
-                <dl>
-                    <dt>Name</dt><dd>{{ c.partner.long_name }}</dd>
-                    <dt>Short name</dt><dd>{{ c.partner.short_name }}</dd>
-                </dl>
-            </mat-card>
-
-            @if (c.business_info; as b) {
-                <mat-card class="panel" appearance="outlined">
-                    <h2>Business information</h2>
-                    <dl>
-                        <dt>CA used</dt><dd>{{ b.ca_used || '-' }}</dd>
-                        <dt>Estimated certificates</dt><dd>{{ b.est_num_certs ?? '-' }}</dd>
-                        <dt>Estimated SANs</dt><dd>{{ b.est_num_sans ?? '-' }}</dd>
-                        <dt>Domains</dt><dd>{{ b.domain_qty ?? '-' }}</dd>
-                        <dt>SANs</dt><dd>{{ b.sans_qty ?? '-' }}</dd>
-                    </dl>
-                </mat-card>
-            }
         </div>
     }
 </div>

@@ -1,4 +1,4 @@
-import {Component, computed, inject, OnInit} from '@angular/core';
+import {Component, inject, OnInit} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {MatCardModule} from '@angular/material/card';
 import {MatIconModule} from '@angular/material/icon';
@@ -26,13 +26,6 @@ export class SubscriberInfoComponent implements OnInit {
     readonly loading = this.clientInfoService.loading;
     readonly error = this.clientInfoService.error;
 
-    /** The address lines that are filled in, in postal order. Empty when no address is on file. */
-    readonly addressLines = computed(() => {
-        const a = this.info()?.address;
-        if (!a) return [];
-        const cityLine = [a.city, a.state_province, a.postal].filter(Boolean).join(', ');
-        return [a.address, a.address_line_2, cityLine, a.country].filter((l): l is string => !!l);
-    });
 
     ngOnInit(): void {
         // Normally already loaded at login; load here after a page refresh.
