@@ -46,10 +46,16 @@
         </mat-form-field>
 
         <div class="row">
-          <a class="link" href="#" (click)="$event.preventDefault()">
+          <a class="link" routerLink="/forgot-password">
             Forgot password?
           </a>
         </div>
+
+          @if (notice()) {
+              <div class="login-notice" role="status">
+                  {{ notice() }}
+              </div>
+          }
 
           @if (errorText()){
               <div class="login-error">

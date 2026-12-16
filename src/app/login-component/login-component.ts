@@ -7,7 +7,7 @@ import {MatButton, MatIconButton} from '@angular/material/button';
 import {ReactiveFormsModule, FormBuilder, Validators} from '@angular/forms';
 
 // (A) ADDED: router (optional, for redirect after login)
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {LoginService} from '../services/login-service';
 import {ClientInfoService} from '../services/client-info-service';
 import {firstValueFrom} from 'rxjs';
@@ -27,6 +27,7 @@ import {firstValueFrom} from 'rxjs';
         MatInput,
         MatIconButton,
         ReactiveFormsModule,
+        RouterLink,
     ],
     templateUrl: './login-component.html',
     styleUrl: './login-component.scss',
@@ -42,6 +43,11 @@ export class LoginComponent {
     hidePassword = signal(true);
     isSubmitting = signal(false);
     errorText = signal<string | null>(null);
+    // A one-off message from another screen, e.g. "Password changed. Please sign in with your new password."
+    // It travels in router navigation state, so it is gone after a refresh and never appears in the URL.
+    notice = signal<string | null>(
+        (inject(Router).getCurrentNavigation()?.extras.state?.['notice'] as string | undefined) ?? null
+    );
 
     readonly form = this.fb.group({
         email: ['', [Validators.required, Validators.email]],

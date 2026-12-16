@@ -55,7 +55,7 @@ export class DownloadAgentDialog {
             client_id: this.loginService.clientId(),
             hostname: raw.hostname.trim(),
             group: raw.group.trim(),
-            ttl_minutes: 60,
+            ttl_minutes: 24 * 60, // 24 hours, so the downloaded installer stays usable for a day
         };
 
         this.agentsService.generateEnrollmentToken(payload).subscribe({

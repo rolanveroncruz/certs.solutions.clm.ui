@@ -5,6 +5,9 @@
   <title>Certs Solutions CLM</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The password reset link carries its token in the URL path. Never send the URL as a Referer to other sites
+       (this page loads fonts from Google), so the token cannot leak. -->
+  <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/x-icon" href="certs_logo.ico">
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">

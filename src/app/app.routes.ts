@@ -6,12 +6,14 @@ import {DiscoveriesComponent} from './pages/discoveries-component/discoveries-co
 import {AgentsComponent} from './pages/agents-component/agents-component';
 import {SubscriberInfoComponent} from './pages/subscriber-info-component/subscriber-info-component';
 import { ChangePassword} from './components/change-password/change-password';
+import {ForgotPassword} from './components/forgot-password/forgot-password';
 import {AgentDownloadPage} from './pages/agents-component/agent-download-page/agent-download-page';
 
 export const routes: Routes = [
   { path: '',  pathMatch: 'full', component:LoginComponent},
   { path: 'login', pathMatch: 'full', component:LoginComponent },
     { path: 'rq/:req_uuid/cpw', component: ChangePassword},
+    { path: 'forgot-password', component: ForgotPassword},
   { path: 'main', component:MainComponent,
   children: [
     {path: '', redirectTo: 'dashboard', pathMatch: 'full'},

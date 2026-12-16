@@ -11,6 +11,7 @@ import {MatDialog} from '@angular/material/dialog';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import pkg from '../../../../package.json';
 import {GenerateEnrollmentTokenDialog} from './generate-enrollment-token-dialog/generate-enrollment-token-dialog';
+import {ChangeOwnPasswordDialog} from './change-own-password-dialog/change-own-password-dialog';
 import {LoginService} from '../../services/login-service';
 import {ClientInfoService} from '../../services/client-info-service';
 
@@ -71,6 +72,14 @@ export class MainComponent {
     this.clientInfoService.clear();
     this.router.navigateByUrl('/login').then();
   }
+  onChangePassword(): void {
+      this.dialog.open<ChangeOwnPasswordDialog>(ChangeOwnPasswordDialog, {
+          width: '440px',
+          maxWidth: '95vw',
+          disableClose: false,
+      });
+  }
+
   onGenerateToken(){
       this.dialog.open<GenerateEnrollmentTokenDialog>(GenerateEnrollmentTokenDialog, {
           width: '640px',
