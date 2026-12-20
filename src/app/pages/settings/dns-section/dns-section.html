@@ -1,0 +1,157 @@
+<div class="wrap">
+    <app-admin-notice subject="DNS settings"></app-admin-notice>
+
+    <h2>DNS-01</h2>
+    <p class="lead">
+        DNS-01 is how the CLM proves to the certificate authority that you control a domain. It is needed for wildcard
+        certificates and for servers that are not reachable from the internet. If it stops working, certificates for
+        the affected domains cannot be renewed.
+    </p>
+
+    @if (loading()) {
+        <div class="state"><mat-spinner diameter="32"></mat-spinner><span>Loading...</span></div>
+    } @else if (error()) {
+        <mat-card class="state-card" appearance="outlined">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>
+            <span>{{ error() }}</span>
+            <button mat-stroked-button type="button" (click)="load()">Try again</button>
+        </mat-card>
+    } @else {
+        @if (!hasAnything && delegations().length === 0) {
+            <mat-card appearance="outlined" class="empty">
+                <mat-icon aria-hidden="true">dns</mat-icon>
+                <div>
+                    <strong>No DNS zones are set up yet.</strong>
+                    @if (isAdmin()) {
+                        <p>
+                            Certs.Solutions sets up DNS-01 for you. Contact support with the domains you need
+                            certificates for, and tell us whether your DNS provider has an API. Once it is done, your
+                            zones appear here.
+                        </p>
+                    } @else {
+                        <p>Nothing is configured, so certificates that need DNS-01 cannot be issued yet. This is not
+                            something you need to set up; the administrators above can arrange it.</p>
+                    }
+                </div>
+            </mat-card>
+        } @else {
+            @if (zones().length > 0) {
+                <h3>Zones</h3>
+                <mat-card appearance="outlined" class="table-card">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Zone</th><th>How it is verified</th><th>Covers</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (z of zones(); track z.id) {
+                                <tr>
+                                    <td class="mono">{{ z.zone }}</td>
+                                    <td>
+                                        @if (z.method === 'credential') {
+                                            <span class="chip">DNS provider</span>
+                                            <div class="sub">{{ z.credential_name }} ({{ providerLabel(z.provider_type) }})</div>
+                                        } @else {
+                                            <span class="chip chip-green">CNAME delegation</span>
+                                            <div class="sub">No access to your DNS needed</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @for (c of z.covers; track c) {
+                                            <div class="mono small">{{ c }}</div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </mat-card>
+            }
+
+            @if (delegations().length > 0) {
+                <h3>CNAME delegation</h3>
+                <p class="lead">
+                    For each zone below, publish the record shown in your own DNS, once. It lets the CLM answer the
+                    challenge without being given any access to your DNS, so nothing secret is shared. A record for the
+                    zone also covers its wildcard.
+                </p>
+                @for (d of delegations(); track d.id) {
+                    <mat-card appearance="outlined" class="deleg">
+                        <div class="deleg-head">
+                            <strong class="mono">{{ d.zone }}</strong>
+                            <span class="muted">claimed {{ d.created_at | date: 'mediumDate' }}</span>
+                            <span class="spacer"></span>
+                            @if (d.enabled) {
+                                <button mat-stroked-button type="button" [disabled]="checking() === d.zone" (click)="checkNow(d)">
+                                    <mat-icon>refresh</mat-icon>
+                                    {{ checking() === d.zone ? 'Checking...' : 'Check now' }}
+                                </button>
+                            }
+                        </div>
+
+                        @if (!d.enabled) {
+                            <p class="muted">The records to publish are not available on this server. Contact Certs.Solutions support.</p>
+                        }
+                        @for (r of d.records; track r.record) {
+                            <div class="record">
+                                <div class="record-line">
+                                    <code>{{ r.record }}</code>
+                                    <span class="muted">CNAME</span>
+                                    <code>{{ r.target }}</code>
+                                    <button mat-icon-button type="button" aria-label="Copy the record"
+                                            (click)="copy(r.record + ' CNAME ' + r.target)">
+                                        <mat-icon>content_copy</mat-icon>
+                                    </button>
+                                </div>
+                                @if (resultFor(d.zone); as res) {
+                                    <div class="result" [class.ok]="res.ok" [class.bad]="!res.ok" role="status">
+                                        <mat-icon aria-hidden="true">{{ res.ok ? 'check_circle' : 'error_outline' }}</mat-icon>
+                                        <span>{{ res.ok ? 'In place.' : res.detail }}</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </mat-card>
+                }
+            }
+
+            @if (credentials().length > 0) {
+                <h3>DNS provider credentials</h3>
+                <mat-card appearance="outlined" class="table-card">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Name</th><th>Provider</th><th>Zones served</th><th>Added</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (c of credentials(); track c.id) {
+                                <tr>
+                                    <td>{{ c.name }}</td>
+                                    <td>{{ providerLabel(c.provider_type) }}</td>
+                                    <td>{{ c.zone_count }}</td>
+                                    <td>{{ c.created_at | date: 'mediumDate' }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </mat-card>
+                <p class="footnote">
+                    The access keys and tokens behind these credentials are stored encrypted and are never shown,
+                    to anyone.
+                </p>
+            }
+        }
+
+        @if (isAdmin()) {
+            <mat-card appearance="outlined" class="note">
+                <mat-icon aria-hidden="true">support_agent</mat-icon>
+                <div>
+                    <strong>Changes to DNS-01 are made by Certs.Solutions for now.</strong>
+                    <p>
+                        To add a zone, replace a credential or release a delegation, contact support. Where possible we
+                        recommend CNAME delegation: it needs no access to your DNS at all. If you do give us a DNS
+                        provider credential, use a token limited to the zones concerned, never a global key.
+                    </p>
+                </div>
+            </mat-card>
+        }
+    }
+</div>

@@ -1,0 +1,110 @@
+<div class="users">
+    <app-admin-notice subject="users and their access"></app-admin-notice>
+
+    @if (isAdmin()) {
+        <div class="toolbar">
+            <h2>Users</h2>
+            <span class="spacer"></span>
+            <button mat-flat-button color="primary" type="button" (click)="add()">
+                <mat-icon aria-hidden="true">person_add</mat-icon>
+                Add user
+            </button>
+        </div>
+
+        @if (loading() && users().length === 0) {
+            <div class="state"><mat-spinner diameter="32"></mat-spinner><span>Loading users...</span></div>
+        } @else if (error()) {
+            <mat-card class="state-card" appearance="outlined">
+                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <span>{{ error() }}</span>
+                <button mat-stroked-button type="button" (click)="loadUsers()">Try again</button>
+            </mat-card>
+        } @else {
+            <mat-card appearance="outlined" class="table-card">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Added</th>
+                        <th class="actions-col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                        @for (u of users(); track u.id) {
+                            <tr [class.inactive]="!u.active">
+                                <td>
+                                    {{ name(u) }}
+                                    @if (u.id === currentUserId()) { <span class="you">(you)</span> }
+                                </td>
+                                <td>{{ u.email }}</td>
+                                <td>
+                                    <span class="chip" [class.chip-admin]="u.role === 'admin'">
+                                        {{ u.role === 'admin' ? 'Administrator' : 'User' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="chip" [class.chip-off]="!u.active">{{ u.active ? 'Active' : 'Deactivated' }}</span>
+                                </td>
+                                <td>{{ u.created_at | date: 'mediumDate' }}</td>
+                                <td class="actions-col">
+                                    <button mat-icon-button type="button" [matMenuTriggerFor]="rowMenu"
+                                            [disabled]="busyId() === u.id" [attr.aria-label]="'Actions for ' + u.email">
+                                        <mat-icon>more_vert</mat-icon>
+                                    </button>
+                                    <mat-menu #rowMenu="matMenu">
+                                        <button mat-menu-item type="button" (click)="edit(u)">
+                                            <mat-icon aria-hidden="true">edit</mat-icon><span>Edit name or role</span>
+                                        </button>
+                                        <button mat-menu-item type="button" (click)="access(u)" [disabled]="!u.active">
+                                            <mat-icon aria-hidden="true">verified_user</mat-icon><span>Certificate access</span>
+                                        </button>
+                                        <button mat-menu-item type="button" (click)="sendReset(u)" [disabled]="!u.active">
+                                            <mat-icon aria-hidden="true">forward_to_inbox</mat-icon><span>Send reset email</span>
+                                        </button>
+                                        @if (u.active) {
+                                            <button mat-menu-item type="button" (click)="deactivate(u)">
+                                                <mat-icon aria-hidden="true">person_off</mat-icon><span>Deactivate</span>
+                                            </button>
+                                        } @else {
+                                            <button mat-menu-item type="button" (click)="reactivate(u)">
+                                                <mat-icon aria-hidden="true">person</mat-icon><span>Reactivate</span>
+                                            </button>
+                                        }
+                                    </mat-menu>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </mat-card>
+            <p class="footnote">
+                Users are never deleted, only deactivated, so history stays attributable. Passwords are chosen by each person
+                through an emailed link; you never see or set one.
+            </p>
+        }
+    } @else {
+        <mat-card appearance="outlined" class="panel">
+            <h2>Administrators</h2>
+            @if (admins() === null) {
+                <div class="state"><mat-spinner diameter="28"></mat-spinner></div>
+            } @else if (admins()!.length === 0) {
+                <p>No administrator could be shown. Contact Certs.Solutions support.</p>
+            } @else {
+                <ul class="admin-list">
+                    @for (a of admins(); track a.email) {
+                        <li>
+                            <mat-icon aria-hidden="true">admin_panel_settings</mat-icon>
+                            <div>
+                                <div class="admin-name">{{ a.name }}</div>
+                                <a [href]="'mailto:' + a.email">{{ a.email }}</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </mat-card>
+    }
+</div>

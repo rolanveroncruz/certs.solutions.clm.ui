@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
@@ -19,6 +19,8 @@ type MainNavItem = {
   label: string;
   icon: string;
   route: string; // relative to /main
+  // Settings has child routes (/main/settings/users, ...), so it stays highlighted for all of them.
+  exact: boolean;
 };
 
 @Component({
@@ -39,7 +41,7 @@ type MainNavItem = {
   templateUrl: './main-component.html',
   styleUrls: ['./main-component.scss'],
 })
-export class MainComponent {
+export class MainComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly loginService = inject(LoginService);
@@ -49,21 +51,29 @@ export class MainComponent {
   // Who is logged in, and for which client (from LoginService, restored from localStorage)
   readonly currentUser = this.loginService.currentUser;
   readonly clientName = this.loginService.clientName;
-
+  // Shows the "Administrator" badge. The server enforces the role; this is only so the user knows which mode they are in.
+  readonly isAdmin = this.loginService.isAdmin;
 
   readonly navItems: MainNavItem[] = [
-    { label: 'Dashboard',   icon: 'dashboard',     route: '/main/dashboard' },
-    { label: 'Discoveries', icon: 'travel_explore', route: '/main/discoveries' },
-    { label: 'Agents',      icon: 'smart_toy',     route: '/main/agents' },
-    { label: 'Subscriber Info', icon: 'badge',     route: '/main/subscriber-info' },
+    { label: 'Dashboard',   icon: 'dashboard',      route: '/main/dashboard',   exact: true },
+    { label: 'Discoveries', icon: 'travel_explore', route: '/main/discoveries', exact: true },
+    { label: 'Agents',      icon: 'smart_toy',      route: '/main/agents',      exact: true },
+    { label: 'Settings',    icon: 'settings',       route: '/main/settings',    exact: false },
   ];
+
+  ngOnInit(): void {
+    // The role stored in local storage is only a hint for the first paint. Ask the server straight away, so a demotion
+    // made by another admin is picked up without logging out. A 401 (deactivated, client disabled) is handled by the
+    // HTTP interceptor, which signs the user out.
+    this.loginService.refreshProfileQuietly();
+  }
 
   // Optional: derive a title from the current URL
   readonly pageTitle = computed(() => {
     const url = this.router.url ?? '';
     if (url.includes('/discoveries')) return 'Discoveries';
     if (url.includes('/agents')) return 'Agents';
-    if (url.includes('/subscriber-info')) return 'Subscriber Info';
+    if (url.includes('/settings') || url.includes('/subscriber-info')) return 'Settings';
     return 'Dashboard';
   });
 

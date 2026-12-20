@@ -15,12 +15,26 @@ export interface LoginRequest {
     password: string;
 }
 
+export type Role = 'admin' | 'user';
+
 export interface LoginUser {
     id: number;
     email: string;
     first_name: string;
     last_name: string;
     client_id: number;
+    role: Role;
+}
+
+/** GET /api/v1/me */
+export interface MeResponse {
+    id: number;
+    email: string;
+    first_name?: string;
+    last_name?: string;
+    role: Role;
+    client_id: number;
+    client_name: string;
 }
 
 export interface LoginClient {
@@ -42,7 +56,14 @@ export interface LoggedInUser {
     email: string;
     client_id: number;
     client_name: string;
+    /**
+     * The role as last reported by the server. In local storage it is only a hint for the first paint:
+     * refreshProfile() replaces it with the server's answer, and the server enforces it regardless.
+     */
+    role: Role;
 }
+
+const EMPTY_USER: LoggedInUser = {user_id: 0, name: '', email: '', client_id: 0, client_name: '', role: 'user'};
 
 const AUTH_KEY = 'clm_login_v1';
 
@@ -54,13 +75,7 @@ export class LoginService {
     private apiUrl = environment.apiBaseUrl;
 
     // ---- state (signals) -------
-    readonly currentUser = signal<LoggedInUser>({
-        user_id: 0,
-        name: "",
-        email: "",
-        client_id: 0,
-        client_name: "",
-    });
+    readonly currentUser = signal<LoggedInUser>({...EMPTY_USER});
     readonly token = signal<string | null>(null);
 
 
@@ -68,6 +83,11 @@ export class LoginService {
     readonly isLoggedIn = computed(() => !!this.token());
     readonly clientId = computed(()=> this.currentUser().client_id);
     readonly clientName = computed(()=>this.currentUser().client_name);
+    /**
+     * The single source of truth for "may this user change settings" in the UI (admin_ui.md U6).
+     * Convenience only: the server refuses every change from a non-admin with 403.
+     */
+    readonly isAdmin = computed(() => this.isLoggedIn() && this.currentUser().role === 'admin');
 
     constructor(@Inject(PLATFORM_ID) platformId: object, private httpClient: HttpClient) {
         this.isBrowser = isPlatformBrowser(platformId);
@@ -102,7 +122,8 @@ export class LoginService {
                         name: response.user.first_name + ' ' + response.user.last_name,
                         email: response.user.email,
                         client_id: response.client.id,
-                        client_name: response.client.name
+                        client_name: response.client.name,
+                        role: response.user.role === 'admin' ? 'admin' : 'user',
                     }
                     console.log(" Calling loginSuccess with token and user info: ", response, response.access_token, "  ", user, " ")
                     this.loginSuccess(response.access_token, user);
@@ -145,6 +166,44 @@ export class LoginService {
         this.clearSessionState();
     }
 
+    /**
+     * Reads the caller's profile and role from the server (GET /api/v1/me) and stores them.
+     *
+     * Called when the app starts with a stored token, and after anything that could change the role, so a demotion
+     * made by another admin is picked up without logging out. A 401 is handled by the HTTP interceptor (sign out).
+     */
+    refreshProfile(): Observable<MeResponse> {
+        const headers = {Authorization: `Bearer ${this.token() ?? ''}`};
+        return this.httpClient.get<MeResponse>(`${this.apiUrl}/me`, {headers}).pipe(
+            tap(me => {
+                // The session may have ended while the request was in flight.
+                if (!this.token()) return;
+                const first = me.first_name ?? '';
+                const last = me.last_name ?? '';
+                this.currentUser.set({
+                    user_id: me.id,
+                    name: `${first} ${last}`.trim() || me.email,
+                    email: me.email,
+                    client_id: me.client_id,
+                    client_name: me.client_name,
+                    role: me.role === 'admin' ? 'admin' : 'user',
+                });
+                this.persistToStorage();
+            }),
+        );
+    }
+
+    /** Fire-and-forget refreshProfile(); failures are handled by the interceptor or ignored (the stored role stays). */
+    refreshProfileQuietly(): void {
+        if (!this.token()) return;
+        this.refreshProfile().subscribe({error: () => { /* 401 is handled by the interceptor */ }});
+    }
+
+    /** Ends the session because the server said so (401). The caller navigates to the login page. */
+    expireSession() {
+        this.clearSessionState();
+    }
+
     // ---------- persistence helpers ----------------------
     private clearStorage() {
         if (!this.isBrowser) return;
@@ -176,9 +235,10 @@ export class LoginService {
                 this.token.set(null);
             }
             if (parsed.currentUser && typeof parsed.currentUser === 'object') {
-                this.currentUser.set(parsed.currentUser);
+                // Sessions stored before roles existed have no role: treat them as a plain user until /me answers.
+                this.currentUser.set({...EMPTY_USER, ...parsed.currentUser});
             } else {
-                this.currentUser.set({email: "", name: "", client_id: 0, client_name: "", user_id: 0});
+                this.currentUser.set({...EMPTY_USER});
             }
         } catch {
             localStorage.removeItem(AUTH_KEY);
@@ -187,7 +247,7 @@ export class LoginService {
 
     // CHANGE: central helper to wipe session (memory + storage)
     private clearSessionState() {
-        this.currentUser.set({email: "", name: "", client_id:0, client_name: "", user_id: 0});
+        this.currentUser.set({...EMPTY_USER});
         this.token.set(null);
         this.clearStorage();
     }

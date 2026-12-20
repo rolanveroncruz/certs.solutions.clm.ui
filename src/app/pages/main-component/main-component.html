@@ -13,6 +13,9 @@
 
       <div class="user-info" aria-label="Logged in user">
           <span class="user-email" [matTooltip]="currentUser().name">{{ currentUser().email }}</span>
+          @if (isAdmin()) {
+              <span class="admin-badge" matTooltip="You can change settings for your organization">Administrator</span>
+          }
           <span class="user-client">
               <mat-icon aria-hidden="true">business</mat-icon>
               {{ clientName() }}
@@ -34,6 +37,9 @@
               <div class="menu-user-name">{{ currentUser().name }}</div>
               <div class="menu-user-email">{{ currentUser().email }}</div>
               <div class="menu-user-client">{{ clientName() }}</div>
+              @if (isAdmin()) {
+                  <div class="menu-user-role">Administrator</div>
+              }
           </div>
 
           <mat-divider></mat-divider>
@@ -67,7 +73,7 @@
           class="nav-link"
           [routerLink]="item.route"
           routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: true }"
+          [routerLinkActiveOptions]="{ exact: item.exact }"
         >
           <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
           <span>{{ item.label }}</span>
