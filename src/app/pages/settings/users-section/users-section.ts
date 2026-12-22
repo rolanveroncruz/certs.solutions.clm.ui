@@ -17,7 +17,7 @@ import {UserAccessDialog, UserAccessDialogData} from './user-access-dialog/user-
 /**
  * Settings > Users.
  *
- * Admin: the client's users, with add, edit, deactivate/reactivate, "send reset email" and per-user certificate access.
+ * Admin: the client's users, with add, edit, deactivate/reactivate, "send reset email" and per-user CA account access.
  * Everyone else: only the names and emails of the administrators (U8), never the other users, and no actions.
  * The server enforces all of this; hiding the controls is a convenience.
  */
@@ -110,7 +110,7 @@ export class UsersSection implements OnInit {
         this.dialog.open<UserAccessDialog, UserAccessDialogData, boolean>(UserAccessDialog, {
             width: '520px', maxWidth: '95vw', data: {user},
         }).afterClosed().subscribe(saved => {
-            if (saved) this.notify('Certificate access saved.');
+            if (saved) this.notify('CA account access saved.');
         });
     }
 

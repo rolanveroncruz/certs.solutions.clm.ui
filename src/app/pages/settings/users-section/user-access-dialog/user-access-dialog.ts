@@ -20,7 +20,7 @@ export interface UserAccessDialogData {
     standalone: true,
     imports: [MatDialogModule, MatCheckboxModule, MatButtonModule, MatProgressSpinnerModule],
     template: `
-        <h2 mat-dialog-title>Certificate access: {{ name }}</h2>
+        <h2 mat-dialog-title>CA Account Access: {{ name }}</h2>
         <mat-dialog-content class="content">
             @if (loading()) {
                 <div class="state"><mat-spinner diameter="28"></mat-spinner><span>Loading...</span></div>
@@ -89,7 +89,7 @@ export class UserAccessDialog implements OnInit {
             },
             error: err => {
                 this.loading.set(false);
-                this.error.set(errorMessage(err, 'Could not load certificate access.'));
+                this.error.set(errorMessage(err, 'Could not load CA account access.'));
             },
         });
     }
@@ -107,7 +107,7 @@ export class UserAccessDialog implements OnInit {
             next: () => this.ref.close(true),
             error: err => {
                 this.saving.set(false);
-                this.error.set(errorMessage(err, 'Could not save certificate access.'));
+                this.error.set(errorMessage(err, 'Could not save CA account access.'));
             },
         });
     }

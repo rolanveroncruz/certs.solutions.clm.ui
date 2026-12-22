@@ -52,7 +52,7 @@ export class SettingsComponent {
     readonly sections: SettingsSection[] = [
         {label: 'Account', icon: 'badge', route: 'account'},
         {label: 'Users', icon: 'group', route: 'users'},
-        {label: 'Certificate access', icon: 'verified_user', route: 'certificate-access'},
+        {label: 'CA Account Access', icon: 'verified_user', route: 'certificate-access'},
         {label: 'DNS-01', icon: 'dns', route: 'dns'},
     ];
 }

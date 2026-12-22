@@ -11,7 +11,7 @@ import {ManagedEab} from '../../../services/settings.model';
 import {AdminNotice} from '../admin-notice/admin-notice';
 
 /**
- * Settings > Certificate access.
+ * Settings > CA Account Access.
  *
  * Admin: the client's EABs (name, CA, validation level). Who may use each one is set per user, under Users.
  * Everyone else: the EABs they may use, and whom to ask for more.
@@ -26,9 +26,9 @@ import {AdminNotice} from '../admin-notice/admin-notice';
     imports: [MatCardModule, MatIconModule, MatButtonModule, MatProgressSpinnerModule, RouterLink, AdminNotice],
     template: `
         <div class="wrap">
-            <app-admin-notice subject="certificate access"></app-admin-notice>
+            <app-admin-notice subject="CA account access"></app-admin-notice>
 
-            <h2>Certificate access</h2>
+            <h2>CA Account Access</h2>
             <p class="lead">
                 A certificate credential is an entitlement to get certificates from one certificate authority at one
                 validation level. Each certificate requested is billed by the CA.
@@ -68,7 +68,7 @@ import {AdminNotice} from '../admin-notice/admin-notice';
                     </mat-card>
                     <p class="footnote">
                         To change who may use which credential, open
-                        <a routerLink="../users">Users</a> and choose "Certificate access" for a person.
+                        <a routerLink="../users">Users</a> and choose "CA Account Access" for a person.
                         A new user can request nothing until you grant them access.
                     </p>
                 }
@@ -150,7 +150,7 @@ export class CertificateAccessSection {
         } else {
             this.certs.getEABOptions().subscribe({
                 next: o => { this.options.set(o ?? []); this.loading.set(false); },
-                error: err => { this.loading.set(false); this.error.set(errorMessage(err, 'Could not load your certificate access.')); },
+                error: err => { this.loading.set(false); this.error.set(errorMessage(err, 'Could not load your CA account access.')); },
             });
         }
     }

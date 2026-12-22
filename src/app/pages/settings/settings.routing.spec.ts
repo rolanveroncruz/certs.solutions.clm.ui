@@ -65,7 +65,7 @@ describe('Settings routes', () => {
         configure('user');
         const harness = await RouterTestingHarness.create('/main/settings/dns');
         const html = (harness.routeNativeElement as HTMLElement).ownerDocument.body.textContent ?? '';
-        for (const label of ['Dashboard', 'Discoveries', 'Agents', 'Settings', 'Account', 'Users', 'Certificate access', 'DNS-01']) {
+        for (const label of ['Dashboard', 'Discoveries', 'Agents', 'Settings', 'Account', 'Users', 'CA Account Access', 'DNS-01']) {
             expect(html).withContext(label).toContain(label);
         }
         expect(html).not.toContain('Subscriber Info');
