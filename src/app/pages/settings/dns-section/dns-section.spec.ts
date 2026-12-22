@@ -3,7 +3,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideHttpClient} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 
-import {DnsSection} from './dns-section';
+import {DnsSection, parseNames} from './dns-section';
 import {LoginService, Role} from '../../../services/login-service';
 import {environment} from '../../../../environments/environment';
 
@@ -87,7 +87,7 @@ describe('DnsSection', () => {
         it('lets a non-admin run the read-only check, and shows when a record is missing', async () => {
             await load();
             const check = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
-                .find(b => (b.textContent ?? '').includes('Check now'))!;
+                .find(b => (b.textContent ?? '').includes('Check wildcard record'))!;
             check.click();
             const req = http.expectOne(`${api}/dns/delegations/check`);
             expect(req.request.method).toBe('POST');
@@ -96,17 +96,93 @@ describe('DnsSection', () => {
                 ok: false, detail: 'no CNAME found. Publish: _acme-challenge.denr.gov.ph CNAME denr-gov-ph.acme.certs.solutions'}]);
             fixture.detectChanges();
             await fixture.whenStable();
+            // A missing zone record is information, not a failure: it is only needed for a wildcard or the bare domain.
+            expect(text()).toContain('Not published');
+            expect(text()).toContain('only request certificates for');
             expect(text()).toContain('no CNAME found');
+            expect((fixture.nativeElement as HTMLElement).querySelector('.zone-record .result.bad')).toBeNull();
+        });
+
+        it('explains that the zone record is optional and is for wildcards', async () => {
+            await load();
+            expect(text()).toContain('Bare domain and wildcard (optional)');
+            expect(text()).toContain('do not need this for individual servers');
+            expect(text()).toContain('*.denr.gov.ph');
         });
 
         it('confirms a record that is in place', async () => {
             await load();
             (Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
-                .find(b => (b.textContent ?? '').includes('Check now'))!).click();
+                .find(b => (b.textContent ?? '').includes('Check wildcard record'))!).click();
             http.expectOne(`${api}/dns/delegations/check`).flush([{name: 'denr.gov.ph', record: 'r', target: 't', ok: true, detail: 'in place'}]);
             fixture.detectChanges();
             await fixture.whenStable();
             expect(text()).toContain('In place.');
+        });
+
+        function typeName(value: string) {
+            const input = (fixture.nativeElement as HTMLElement).querySelector('input.name-input') as HTMLInputElement;
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+            fixture.detectChanges();
+        }
+        function clickCheckServer() {
+            (Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+                .find(b => (b.textContent ?? '').includes('Check server'))!).click();
+        }
+
+        it('checks the record for a server name, not just the zone', async () => {
+            await load();
+            typeName('MesCoring.denr.gov.ph');
+            clickCheckServer();
+            const req = http.expectOne(`${api}/dns/delegations/check`);
+            expect(req.request.body).toEqual({zone: 'denr.gov.ph', names: ['mescoring.denr.gov.ph']});
+            req.flush([{name: 'mescoring.denr.gov.ph', record: '_acme-challenge.mescoring.denr.gov.ph',
+                target: 'mescoring-denr-gov-ph.acme.certs.solutions', ok: true, detail: 'in place'}]);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(text()).toContain('_acme-challenge.mescoring.denr.gov.ph');
+            expect(text()).toContain('mescoring-denr-gov-ph.acme.certs.solutions');
+            expect(text()).toContain('In place.');
+        });
+
+        it('shows what to publish for a server whose record is missing', async () => {
+            await load();
+            typeName('mescoring.denr.gov.ph');
+            clickCheckServer();
+            http.expectOne(`${api}/dns/delegations/check`).flush([{name: 'mescoring.denr.gov.ph',
+                record: '_acme-challenge.mescoring.denr.gov.ph', target: 'mescoring-denr-gov-ph.acme.certs.solutions',
+                ok: false, detail: 'no CNAME found. Publish: _acme-challenge.mescoring.denr.gov.ph CNAME mescoring-denr-gov-ph.acme.certs.solutions'}]);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(text()).toContain('no CNAME found');
+        });
+
+        it('refuses a name outside the zone, and an empty box, without calling the server', async () => {
+            await load();
+            typeName('other.example.org');
+            clickCheckServer();
+            fixture.detectChanges();
+            expect(text()).toContain('is not inside denr.gov.ph');
+            typeName('   ');
+            clickCheckServer();
+            fixture.detectChanges();
+            expect(text()).toContain('Enter a server name');
+            http.expectNone(`${api}/dns/delegations/check`);
+        });
+
+        it('does not treat a lookalike suffix as inside the zone', async () => {
+            await load();
+            typeName('evildenr.gov.ph');
+            clickCheckServer();
+            fixture.detectChanges();
+            expect(text()).toContain('is not inside denr.gov.ph');
+            http.expectNone(`${api}/dns/delegations/check`);
+        });
+
+        it('parses several names, drops duplicates and trailing dots', () => {
+            expect(parseNames('A.denr.gov.ph, b.denr.gov.ph.\n a.denr.gov.ph;;')).toEqual(['a.denr.gov.ph', 'b.denr.gov.ph']);
+            expect(parseNames('  ')).toEqual([]);
         });
 
         it('explains that nothing is set up, and that it is not their job', async () => {

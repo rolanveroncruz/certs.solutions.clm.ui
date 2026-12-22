@@ -70,29 +70,86 @@
             @if (delegations().length > 0) {
                 <h3>CNAME delegation</h3>
                 <p class="lead">
-                    For each zone below, publish the record shown in your own DNS, once. It lets the CLM answer the
-                    challenge without being given any access to your DNS, so nothing secret is shared. A record for the
-                    zone also covers its wildcard.
+                    For each server you want a certificate for, publish one record in your own DNS, once. The record
+                    is named <code>_acme-challenge.</code> followed by the server's name, so
+                    <code>server1.example.org</code> needs <code>_acme-challenge.server1.example.org</code>. It lets the
+                    CLM answer the challenge without being given any access to your DNS, so nothing secret is shared.
                 </p>
                 @for (d of delegations(); track d.id) {
                     <mat-card appearance="outlined" class="deleg">
                         <div class="deleg-head">
                             <strong class="mono">{{ d.zone }}</strong>
                             <span class="muted">claimed {{ d.created_at | date: 'mediumDate' }}</span>
-                            <span class="spacer"></span>
-                            @if (d.enabled) {
-                                <button mat-stroked-button type="button" [disabled]="checking() === d.zone" (click)="checkNow(d)">
-                                    <mat-icon>refresh</mat-icon>
-                                    {{ checking() === d.zone ? 'Checking...' : 'Check now' }}
-                                </button>
-                            }
                         </div>
 
                         @if (!d.enabled) {
                             <p class="muted">The records to publish are not available on this server. Contact Certs.Solutions support.</p>
                         }
+                        @if (d.enabled) {
+                            <div class="by-name">
+                                <strong>Check a server</strong>
+                                <p class="muted">
+                                    Type the name of a server inside {{ d.zone }}, for example
+                                    <span class="mono">server1.{{ d.zone }}</span>. You will see the exact record to publish
+                                    for it, and whether it is in place. Separate several names with spaces or commas.
+                                </p>
+                                <div class="name-row">
+                                    <input class="name-input mono" type="text" autocomplete="off" spellcheck="false"
+                                           [attr.aria-label]="'Server name inside ' + d.zone"
+                                           [placeholder]="'server1.' + d.zone"
+                                           [value]="nameInput()[d.zone] ?? ''"
+                                           (input)="setNameInput(d.zone, $any($event.target).value)"
+                                           (keydown.enter)="checkNames(d)">
+                                    <button mat-stroked-button type="button" [disabled]="checkingName() === d.zone"
+                                            (click)="checkNames(d)">
+                                        <mat-icon>search</mat-icon>
+                                        {{ checkingName() === d.zone ? 'Checking...' : 'Check server' }}
+                                    </button>
+                                </div>
+                                @if (nameError()[d.zone]) {
+                                    <div class="result bad" role="alert">
+                                        <mat-icon aria-hidden="true">error_outline</mat-icon>
+                                        <span>{{ nameError()[d.zone] }}</span>
+                                    </div>
+                                }
+                                @for (n of nameChecks()[d.zone] ?? []; track n.name) {
+                                    <div class="record">
+                                        <div class="record-line">
+                                            <code>{{ n.record }}</code>
+                                            <span class="muted">CNAME</span>
+                                            <code>{{ n.target }}</code>
+                                            <button mat-icon-button type="button" aria-label="Copy the record"
+                                                    (click)="copy(n.record + ' CNAME ' + n.target)">
+                                                <mat-icon>content_copy</mat-icon>
+                                            </button>
+                                        </div>
+                                        <div class="result" [class.ok]="n.ok" [class.bad]="!n.ok" role="status">
+                                            <mat-icon aria-hidden="true">{{ n.ok ? 'check_circle' : 'error_outline' }}</mat-icon>
+                                            <span>{{ n.ok ? 'In place.' : n.detail }}</span>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+
                         @for (r of d.records; track r.record) {
-                            <div class="record">
+                            <div class="record zone-record">
+                                <div class="zone-head">
+                                    <strong>Bare domain and wildcard (optional)</strong>
+                                    <span class="spacer"></span>
+                                    <button mat-stroked-button type="button" [disabled]="checking() === d.zone" (click)="checkNow(d)">
+                                        <mat-icon>refresh</mat-icon>
+                                        {{ checking() === d.zone ? 'Checking...' : 'Check wildcard record' }}
+                                    </button>
+                                </div>
+                                <p class="muted">
+                                    You do <strong>not</strong> need this for individual servers; each one has its own record,
+                                    as above. This single record is only needed for a certificate for the bare domain
+                                    <span class="mono">{{ d.zone }}</span> or a wildcard
+                                    <span class="mono">*.{{ d.zone }}</span>, which covers every server under it in one
+                                    certificate. A wildcard is validated at the same name as the bare domain. If you only
+                                    request certificates for individual servers, leave it unpublished.
+                                </p>
                                 <div class="record-line">
                                     <code>{{ r.record }}</code>
                                     <span class="muted">CNAME</span>
@@ -103,9 +160,17 @@
                                     </button>
                                 </div>
                                 @if (resultFor(d.zone); as res) {
-                                    <div class="result" [class.ok]="res.ok" [class.bad]="!res.ok" role="status">
-                                        <mat-icon aria-hidden="true">{{ res.ok ? 'check_circle' : 'error_outline' }}</mat-icon>
-                                        <span>{{ res.ok ? 'In place.' : res.detail }}</span>
+                                    <div class="result" [class.ok]="res.ok" [class.neutral]="!res.ok" role="status">
+                                        <mat-icon aria-hidden="true">{{ res.ok ? 'check_circle' : 'info' }}</mat-icon>
+                                        <span>
+                                            @if (res.ok) {
+                                                In place. Wildcard and bare-domain certificates can be requested.
+                                            } @else {
+                                                Not published. That is fine if you only request certificates for
+                                                individual servers. To request a wildcard or the bare domain,
+                                                publish the record above. ({{ res.detail }})
+                                            }
+                                        </span>
                                     </div>
                                 }
                             </div>

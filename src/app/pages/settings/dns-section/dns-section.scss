@@ -32,5 +32,12 @@ h3 { margin: 8px 0 0; font-size: 16px; font-weight: 700; color: #1e293b; }
 .record { display: flex; flex-direction: column; gap: 8px; }
 .record-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     code { padding: 4px 8px; border-radius: 8px; background: #f1f5f9; color: #0f172a; word-break: break-all; } }
+.by-name { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
+    p { margin: 0; } }
+.name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.name-input { flex: 1; min-width: 240px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+    &:focus { outline: 2px solid #1d4ed8; outline-offset: 1px; } }
 .result { display: flex; align-items: center; gap: 8px; font-size: 14px;
-    &.ok { color: #166534; } &.bad { color: #b45309; } }
+    &.ok { color: #166534; } &.bad { color: #b45309; } &.neutral { color: #475569; } }
+.zone-record { padding-top: 4px; p { margin: 0; } }
+.zone-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

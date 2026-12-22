@@ -10,6 +10,16 @@ import {errorMessage, SettingsService} from '../../../services/settings-service'
 import {DnsCheckResult, DnsCredential, DnsDelegation, DnsProviderInfo, DnsZone} from '../../../services/settings.model';
 import {AdminNotice} from '../admin-notice/admin-notice';
 
+/** Splits typed server names on whitespace and commas, lower-cases them and drops duplicates and a trailing dot. */
+export function parseNames(text: string): string[] {
+    const seen = new Set<string>();
+    for (const raw of text.split(/[\s,;]+/)) {
+        const n = raw.trim().toLowerCase().replace(/\.$/, '');
+        if (n) seen.add(n);
+    }
+    return Array.from(seen);
+}
+
 /**
  * Settings > DNS-01.
  *
@@ -48,6 +58,13 @@ export class DnsSection implements OnInit {
     /** Check results by delegated zone. */
     readonly checks = signal<Record<string, DnsCheckResult[]>>({});
     readonly checking = signal<string | null>(null);
+
+    /** Server names the user has asked about, by delegated zone, with the result of the last check for each. */
+    readonly nameChecks = signal<Record<string, DnsCheckResult[] | undefined>>({});
+    readonly checkingName = signal<string | null>(null);
+    /** The text typed into each zone's "server name" box. */
+    readonly nameInput = signal<Record<string, string | undefined>>({});
+    readonly nameError = signal<Record<string, string | undefined>>({});
 
     ngOnInit(): void {
         this.load();
@@ -102,6 +119,42 @@ export class DnsSection implements OnInit {
 
     resultFor(zone: string): DnsCheckResult | undefined {
         return this.checks()[zone]?.[0];
+    }
+
+    setNameInput(zone: string, value: string): void {
+        this.nameInput.update(m => ({...m, [zone]: value}));
+        this.nameError.update(m => ({...m, [zone]: ''}));
+    }
+
+    /**
+     * Checks one or more server names inside a delegated zone, for example mescoring.denr.gov.ph. The record to publish
+     * is per server name (_acme-challenge.<name>), not per zone, so this is the check that matches what a client
+     * actually publishes. Names may be separated by spaces, commas or new lines.
+     */
+    checkNames(d: DnsDelegation): void {
+        const names = parseNames(this.nameInput()[d.zone] ?? '');
+        if (names.length === 0) {
+            this.nameError.update(m => ({...m, [d.zone]: 'Enter a server name, for example server1.' + d.zone}));
+            return;
+        }
+        const outside = names.find(n => n !== d.zone && !n.endsWith('.' + d.zone));
+        if (outside) {
+            this.nameError.update(m => ({...m, [d.zone]: `${outside} is not inside ${d.zone}.`}));
+            return;
+        }
+        this.nameError.update(m => ({...m, [d.zone]: ''}));
+        this.checkingName.set(d.zone);
+        this.settings.checkDnsDelegation(d.zone, names).subscribe({
+            next: r => {
+                this.checkingName.set(null);
+                this.nameChecks.update(c => ({...c, [d.zone]: r}));
+            },
+            error: err => {
+                this.checkingName.set(null);
+                this.snack.open(errorMessage(err, 'The records could not be checked.'), 'Close',
+                    {duration: 10000, panelClass: 'snack-error'});
+            },
+        });
     }
 
     copy(text: string): void {
